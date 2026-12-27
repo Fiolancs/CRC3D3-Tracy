@@ -10,7 +10,7 @@ Requires Windows, the .NET SDK, CMake, and Visual Studio with the C++ x64 build 
 1. Get the Tracy source, at the same version as your profiler.
 
    ```
-   git clone https://github.com/wolfpld/tracy.git
+   git clone --branch=<profiler version> --depth 1 https://github.com/wolfpld/tracy.git
    ```
 
 2. Build the client, from CMD:
@@ -27,7 +27,7 @@ Requires Windows, the .NET SDK, CMake, and Visual Studio with the C++ x64 build 
    sh native/build.sh
    ```
 
-3. Build the plugin. This makes `bin\Release\netstandard2.1\CRC3D3_Tracy.dll`:
+3. Build the plugin.
 
    ```
    dotnet build -c Release
