@@ -1,0 +1,2 @@
+# sh cannot run a script with CRLF, which core.autocrlf would make of it
+*.sh text eol=lf
