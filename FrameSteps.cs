@@ -44,17 +44,19 @@ static class FrameSteps
     {
         if (!CanHaveZone(step))
             return [step];
-        string name = $"{OwnerOf(step)}.{phase}.{step.type.Name}";
+        string name = $"{OwnerOf(CodeOf(step))}.{phase}.{step.type.Name}";
         if (!locations.TryGetValue(name, out IntPtr location))
             locations[name] = location = TracyApi.CreateLocation(name);
         return [Beside(() => Begin(location)), step, Beside(End)];
     }
 
-    // Unity, CRC3D3 for the game, or else the name of the mod's DLL
-    private static string OwnerOf(PlayerLoopSystem step)
+    // Whose code runs: a mod can put its own in place of a step and keep the type. Unity's own steps have no delegate.
+    private static Assembly CodeOf(PlayerLoopSystem step) =>
+        step.updateDelegate?.Method.DeclaringType?.Assembly ?? step.type.Assembly;
+
+    /// <summary>Unity, CRC3D3 for the game, or else the name of the mod's DLL.</summary>
+    public static string OwnerOf(Assembly assembly)
     {
-        // Whose code runs: a mod can put its own in place of a step and keep the type. Unity's own steps have no delegate.
-        Assembly assembly = step.updateDelegate?.Method.DeclaringType?.Assembly ?? step.type.Assembly;
         string name = assembly.GetName().Name;
         // By name, not by path: a DLL that was patched before it was loaded has no path
         if (!File.Exists(Path.Combine(Paths.ManagedPath, name + ".dll")))

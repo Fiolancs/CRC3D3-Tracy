@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using BepInEx.Logging;
 using UnityEngine;
@@ -30,21 +29,38 @@ static class GpuTimer
     }
 
     private static readonly ConcurrentDictionary<string, IntPtr> locations = new();
-    // By instance id, so that no strings are made every frame
-    private static readonly Dictionary<int, string> cameraNames = new();
 
     private static bool failed;
-    private static CommandBuffer collect, cameraCommands;
+    private static CommandBuffer collect;
+    private static readonly CommandBuffer zoneCommands = new() { name = "Tracy zone" };
     private static ManualLogSource log;
 
     public static bool Available { get; private set; }
 
     public static void Configure(ManualLogSource logger) => log = logger;
 
+    // Not IssuePluginEvent, anywhere in here: Unity resets its state around that, and the game's reflections lose their
+    // flipped triangles
     public static void Begin(CommandBuffer commands, string name) =>
         commands.IssuePluginEventAndData(Native.RenderEvent, BeginEvent, locations.GetOrAdd(name, TracyApi.CreateLocation));
 
-    public static void End(CommandBuffer commands) => commands.IssuePluginEvent(Native.RenderEvent, EndEvent);
+    public static void End(CommandBuffer commands) =>
+        commands.IssuePluginEventAndData(Native.RenderEvent, EndEvent, IntPtr.Zero);
+
+    /// <summary>Straight into what the cameras render, between two passes for example.</summary>
+    public static void Begin(ScriptableRenderContext context, string name)
+    {
+        zoneCommands.Clear();
+        Begin(zoneCommands, name);
+        context.ExecuteCommandBuffer(zoneCommands);
+    }
+
+    public static void End(ScriptableRenderContext context)
+    {
+        zoneCommands.Clear();
+        End(zoneCommands);
+        context.ExecuteCommandBuffer(zoneCommands);
+    }
 
     /// <summary>Once a frame, on the main thread.</summary>
     public static void Tick()
@@ -67,7 +83,7 @@ static class GpuTimer
             GpuOpen(texture.GetNativeTexturePtr());
             UnityEngine.Object.Destroy(texture);
             collect = new CommandBuffer { name = "Tracy collect" };
-            collect.IssuePluginEvent(Native.RenderEvent, CollectEvent);
+            collect.IssuePluginEventAndData(Native.RenderEvent, CollectEvent, IntPtr.Zero);
             return Available = true;
         }
         catch (Exception exception)
@@ -76,28 +92,5 @@ static class GpuTimer
             log.LogError($"GPU zones are off: {exception}");
             return false;
         }
-    }
-
-    /// <summary>A GPU zone around everything each camera renders.</summary>
-    public static void TimeCameras()
-    {
-        cameraCommands = new CommandBuffer { name = "Tracy camera" };
-        RenderPipelineManager.beginCameraRendering += (context, camera) =>
-        {
-            cameraCommands.Clear();
-            int key = camera.GetInstanceID();
-            if (!cameraNames.TryGetValue(key, out string name))
-                cameraNames[key] = name = "Camera " + camera.name;
-            Begin(cameraCommands, name);
-            context.ExecuteCommandBuffer(cameraCommands);
-        };
-        RenderPipelineManager.endCameraRendering += (context, _) =>
-        {
-            cameraCommands.Clear();
-            End(cameraCommands);
-            context.ExecuteCommandBuffer(cameraCommands);
-        };
-        // A camera's end goes out with the next camera's work. Only the last one needs a submit of its own.
-        RenderPipelineManager.endContextRendering += (context, _) => context.Submit();
     }
 }

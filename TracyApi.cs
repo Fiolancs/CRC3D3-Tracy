@@ -16,7 +16,9 @@ namespace CRC3D3_Tracy;
 /// <remarks>
 /// Without a reference to this assembly:
 /// <code>
-/// var api = AccessTools.TypeByName("CRC3D3_Tracy.TracyApi");   // null: Tracy is not installed
+/// if (!Chainloader.PluginInfos.TryGetValue("fiolancs.crc3d3.tracy", out var plugin))
+///     return; // not installed
+/// var api = plugin.Instance.GetType().Assembly.GetType("CRC3D3_Tracy.TracyApi");
 /// AccessTools.Method(api, "Instrument", [typeof(Assembly)])?.Invoke(null, [typeof(MyPlugin).Assembly]);
 /// </code>
 /// </remarks>

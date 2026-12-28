@@ -39,6 +39,9 @@ ScaffoldingReadMe.txt
 # dotenv environment variables file
 .env
 
+# Editor settings, with local paths
+.vscode/
+
 # Others
 ~$*
 *~

@@ -5,7 +5,7 @@ Tracy not included. Tested with v0.15.1.
 
 ## Building
 
-Requires Windows, the .NET SDK, CMake, and Visual Studio with the C++ x64 build tools.
+Requires Windows, the game, the .NET SDK, CMake, and Visual Studio with the C++ x64 build tools.
 
 1. Get the Tracy source, at the same version as your profiler.
 
@@ -23,14 +23,19 @@ Requires Windows, the .NET SDK, CMake, and Visual Studio with the C++ x64 build 
    Or Bash:
 
    ```
-   export TRACY_SOURCE=/c/path/to/tracy
-   sh native/build.sh
+   TRACY_SOURCE=/c/path/to/tracy sh native/build.sh
    ```
 
 3. Build the plugin.
 
    ```
    dotnet build -c Release
+   ```
+
+   To build without the game, which leaves out zones for cameras and render passes:
+
+   ```
+   dotnet build -c Release -p:NoGame=true
    ```
 
 ## Installing

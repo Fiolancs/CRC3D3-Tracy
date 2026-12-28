@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
+using HarmonyLib;
 using UnityEngine;
 using UnityEngine.LowLevel;
 using UnityEngine.PlayerLoop;
@@ -119,7 +120,7 @@ public class Plugin : BaseUnityPlugin
             "Each mode includes the one before it. Requires restart.\n" +
             "Off: Nothing.\n" +
             "ApiOnly: Provides an API for other mods to place zones through CRC3D3_Tracy.TracyApi\n" +
-            "Simple: + a zone around every step of Unity's frame.\n" +
+            "Simple: + a zone around every step of Unity's frame, and a GPU zone around every render pass.\n" +
             "All: + a zone around every game method. Do not use unless you know what you're doing.").Value;
 
         int minIlBytes = Config.Bind("Tracy", "MinIlBytes", 16,
@@ -148,8 +149,17 @@ public class Plugin : BaseUnityPlugin
         Logger.LogInfo($"Loading Tracy, mode {mode}");
         GpuTimer.Configure(Logger);
         FrameCounter.Start(Logger, mode >= TracyMode.Simple);
+        if (mode >= TracyMode.Simple)
+            RenderThread.Install();
+#if NO_GAME
+        Logger.LogInfo("Built without camera and pass zones");
+#else
+        Harmony harmony = new(Guid);
         if (cameras)
-            GpuTimer.TimeCameras();
+            CameraZones.Install(harmony);
+        if (mode >= TracyMode.Simple)
+            PassZones.Install(harmony);
+#endif
         if (mode == TracyMode.All)
             Profiler.InstrumentAll(Assembly.Load("Assembly-CSharp"), minIlBytes);
     }

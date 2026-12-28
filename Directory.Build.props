@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <!-- The game's installer writes InstallPath. It ends with a backslash. -->
+    <ManagedDir>$(Registry:HKEY_CURRENT_USER\Software\KISS\CRC 3D 3@InstallPath)CRC 3D 3_Data\Managed</ManagedDir>
+  </PropertyGroup>
+
+  <Target Name="CheckManagedDir" BeforeTargets="BeforeBuild" Condition="'$(NoGame)' != 'true'">
+    <Error Condition="!Exists('$(ManagedDir)\Assembly-CSharp.dll')"
+           Text="The game's DLLs are not in '$(ManagedDir)'. Install the game, pass their folder: dotnet build &quot;-p:ManagedDir=...\CRC 3D 3_Data\Managed&quot;, or build without camera and pass zones: dotnet build -p:NoGame=true" />
+  </Target>
+</Project>
