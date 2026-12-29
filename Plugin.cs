@@ -21,6 +21,8 @@ struct SourceLocation { public IntPtr name, function, file; public uint line, co
 [StructLayout(LayoutKind.Sequential)]
 struct ZoneContext { public uint id; public int active; public ulong connectionId; }
 
+enum PlotFormat { Number, Memory, Percentage }
+
 static class Tracy
 {
     [DllImport("TracyClient", EntryPoint = "___tracy_emit_zone_begin", CallingConvention = CallingConvention.Cdecl)]
@@ -34,6 +36,9 @@ static class Tracy
 
     [DllImport("TracyClient", EntryPoint = "___tracy_emit_plot", CallingConvention = CallingConvention.Cdecl)]
     public static extern void Plot(IntPtr name, double value);
+
+    [DllImport("TracyClient", EntryPoint = "___tracy_emit_plot_config", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void ConfigurePlot(IntPtr name, PlotFormat format, int step, int fill, uint color);
 }
 
 /// <summary>
@@ -95,6 +100,7 @@ static class FrameCounter
     private static void OnFrameEnd()
     {
         GpuTimer.Tick();
+        EngineCounters.Plot();
         Tracy.FrameMark(IntPtr.Zero);
     }
 }
@@ -120,7 +126,7 @@ public class Plugin : BaseUnityPlugin
             "Each mode includes the one before it. Requires restart.\n" +
             "Off: Nothing.\n" +
             "ApiOnly: Provides an API for other mods to place zones through CRC3D3_Tracy.TracyApi\n" +
-            "Simple: + a zone around every step of Unity's frame, and a GPU zone around every render pass.\n" +
+            "Simple: + zones for frame steps and render passes, and engine counters.\n" +
             "All: + a zone around every game method. Do not use unless you know what you're doing.").Value;
 
         int minIlBytes = Config.Bind("Tracy", "MinIlBytes", 16,
@@ -150,7 +156,10 @@ public class Plugin : BaseUnityPlugin
         GpuTimer.Configure(Logger);
         FrameCounter.Start(Logger, mode >= TracyMode.Simple);
         if (mode >= TracyMode.Simple)
+        {
             RenderThread.Install();
+            EngineCounters.Start(Logger);
+        }
 #if NO_GAME
         Logger.LogInfo("Built without camera and pass zones");
 #else
