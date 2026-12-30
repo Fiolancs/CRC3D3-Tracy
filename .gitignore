@@ -59,9 +59,14 @@ CodeCoverage/
 TestResult.xml
 nunit-*.xml
 
-# Local reference only: decompiled game source, and copies of earlier versions
-/decompiled/
-/old/
+# Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/*.code-snippets
+!*.code-workspace
 
-# The game's own code: never publish
-/lib/
+# Built Visual Studio Code Extensions
+*.vsix
